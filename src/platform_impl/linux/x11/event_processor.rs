@@ -149,6 +149,16 @@ impl EventProcessor {
     {
         let event_type = xev.get_type();
 
+        // Record the time of the user's key press on the window before the IME can consume it, so
+        // typing through an IME counts as user activity too. Synthetic events are skipped.
+        if event_type == xlib::KeyPress {
+            let xev: &XKeyEvent = xev.as_ref();
+            if xev.send_event == xlib::False {
+                let wt = Self::window_target(&self.target);
+                wt.xconn.set_user_time(xev.window as xproto::Window, xev.time as xproto::Timestamp);
+            }
+        }
+
         // If we have IME disabled, don't try to `filter_event`, since only IME can consume them
         // and forward back. This is not desired for e.g. games since some IMEs may delay the input
         // and game can toggle IME back when e.g. typing into some field where latency won't really
@@ -1058,6 +1068,11 @@ impl EventProcessor {
 
         // Set the timestamp.
         wt.xconn.set_timestamp(event.time as xproto::Timestamp);
+
+        // Record the time of the user's button press on the window, emulated ones included.
+        if state == ElementState::Pressed && event.send_event == xlib::False {
+            wt.xconn.set_user_time(event.event as xproto::Window, event.time as xproto::Timestamp);
+        }
 
         // Deliver multi-touch events instead of emulated mouse events.
         if (event.flags & xinput2::XIPointerEmulated) != 0 {

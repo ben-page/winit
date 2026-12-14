@@ -39,3 +39,8 @@ The migration guide could reference other migration examples in the current
 changelog entry.
 
 ## Unreleased
+
+### Fixed
+
+- On X11, set `_NET_WM_USER_TIME` on key and button presses, so window managers with
+  focus-stealing prevention see the window as in use.
